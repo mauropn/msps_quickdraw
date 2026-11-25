@@ -35,7 +35,7 @@ export function renderThumbnail(editor, opts = {}) {
   canvas.height = height
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  const prev = editor.theme
+  const prev = editor._baseTheme ?? editor.theme // msps: o tema sem a cor do papel
   editor.theme = themeOf(theme)
   try {
     editor.renderScene(ctx, cam, width, height, { dpr: 1, background: true })

@@ -10,7 +10,7 @@ import {
   scaleShape, textLayout, noteLayout, NOTE_W, sampleLinePts, resetTextLayouts,
 } from './shapes.js'
 import { boundsUnion, boundsExpand, boundsContain, clamp, rotWith } from './geometry.js'
-import { drawPaper, normalizePaper, paperFitCamera, paperExportBounds } from './paper.js' // msps: papel de caderno
+import { drawPaper, normalizePaper, paperTheme, paperFitCamera, paperExportBounds } from './paper.js' // msps: papel de caderno
 import { isPenId } from './pens.js' // msps: canetas de escrita
 import { ERASER_MODES, ERASER_SIZES, isPenEraser, isInkShape, cutInkPoints, inkPiecesToShapes } from './erase.js' // msps: borracha parcial
 import { createLiveInk, extendLiveInk, commitLiveInk, endLiveInk, noteSceneChange, renderLiveInk } from './fastink.js' // msps: escrita rápida
@@ -323,7 +323,7 @@ export class Editor {
   }
   setTheme(id) {
     const t = themeOf(id)
-    if (t === this.theme) return
+    if (t === this._baseTheme) return
     this._crossfadeTheme()
     this.theme = t
     this.container.dataset.qdTheme = t.id
@@ -366,7 +366,10 @@ export class Editor {
     this.requestRender()
     this.emit('grid')
   }
-  // msps: papel de caderno ({ lines, margin, marginX }) ou null para voltar à grade
+  // msps: tema efetivo — a cor do papel, quando há, manda no fundo e na paleta de tintas
+  get theme() { return paperTheme(this._baseTheme, this.paper) }
+  set theme(t) { this._baseTheme = t }
+  // msps: papel de caderno ({ lines, margin, marginX, color }) ou null para voltar à grade
   setPaper(paper) {
     this.paper = normalizePaper(paper)
     this.requestRender()

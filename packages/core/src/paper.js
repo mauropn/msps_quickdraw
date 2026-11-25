@@ -4,6 +4,8 @@
 // uma margem vertical (vermelha) à esquerda, do topo ao rodapé.
 // Dependency-free ESM (see palette.js).
 
+import { themeOf } from './palette.js'
+
 /** Espaçamentos das pautas, em px do papel (zoom 1). 'wide' = o 'ruled' original. */
 export const PAPER_SPACINGS = { narrow: 24, medium: 30, wide: 40 }
 
@@ -19,14 +21,36 @@ const MIN_SCREEN_GAP = 7
 
 /**
  * Normaliza a configuração do papel (null = sem papel de caderno, vale a grade da lib).
- * paper: { lines?: 'none'|'narrow'|'medium'|'wide', margin?: boolean, marginX?: number }
+ * paper: { lines?: 'none'|'narrow'|'medium'|'wide', margin?: boolean, marginX?: number, color?: '#rrggbb' }
  */
 export function normalizePaper(paper) {
   if (!paper || typeof paper !== 'object') return null
   const lines = paper.lines === 'none' || PAPER_SPACING_IDS.includes(paper.lines) ? paper.lines : 'medium'
   const margin = paper.margin !== false
   const marginX = Number.isFinite(paper.marginX) ? paper.marginX : PAPER_MARGIN_X
-  return { lines, margin, marginX }
+  const out = { lines, margin, marginX }
+  // sem cor = a do tema
+  if (typeof paper.color === 'string' && /^#[0-9a-f]{6}$/i.test(paper.color)) out.color = paper.color.toLowerCase()
+  return out
+}
+
+/** Luminância relativa (WCAG) de '#rrggbb'. */
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/**
+ * Tema com que a folha é desenhada. Com cor própria, o fundo é ela (igual no tema claro e no
+ * escuro) e as tintas vêm da paleta que contrasta: papel escuro usa as tintas do tema escuro.
+ */
+export function paperTheme(theme, paper) {
+  const color = normalizePaper(paper)?.color
+  if (!color) return theme
+  return { ...themeOf(luminance(color) < 0.18 ? 'dark' : 'light'), background: color }
 }
 
 /**

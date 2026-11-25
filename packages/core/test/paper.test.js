@@ -4,13 +4,22 @@ import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 import {
-  PAPER_SPACINGS, PAPER_SPACING_IDS, PAPER_MARGIN_X, normalizePaper, paperRuleRows, paperFitCamera, paperExportBounds,
+  PAPER_SPACINGS, PAPER_SPACING_IDS, PAPER_MARGIN_X, normalizePaper, paperTheme, paperRuleRows, paperFitCamera, paperExportBounds,
 } from '../src/paper.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const dts = readFileSync(resolve(__dirname, '../types/index.d.ts'), 'utf8')
 
 describe('paper', () => {
+  it('cor da folha: valida, e escolhe a paleta de tintas que contrasta', () => {
+    expect(normalizePaper({ color: '#FFEEAA' }).color).toBe('#ffeeaa')
+    expect(normalizePaper({ color: 'red' }).color).toBeUndefined()
+    const base = { id: 'light' }
+    expect(paperTheme(base, {})).toBe(base)
+    expect(paperTheme(base, { color: '#102030' })).toMatchObject({ id: 'dark', background: '#102030' })
+    expect(paperTheme({ id: 'dark' }, { color: '#fff0c0' })).toMatchObject({ id: 'light', background: '#fff0c0' })
+  })
+
   it('normalizePaper: null fica null; padrões são medium + margem', () => {
     expect(normalizePaper(null)).toBeNull()
     expect(normalizePaper(undefined)).toBeNull()

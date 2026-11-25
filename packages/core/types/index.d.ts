@@ -29,11 +29,15 @@ export interface Paper {
   margin?: boolean
   /** posição da margem em px do papel (padrão PAPER_MARGIN_X) */
   marginX?: number
+  /** cor da folha, '#rrggbb' (ausente = a do tema) */
+  color?: string
 }
+export type NormalizedPaper = Required<Omit<Paper, 'color'>> & Pick<Paper, 'color'>
 export const PAPER_SPACINGS: Record<PaperSpacingId, number>
 export const PAPER_SPACING_IDS: PaperSpacingId[]
 export const PAPER_MARGIN_X: number
-export function normalizePaper(paper: Paper | null | undefined): Required<Paper> | null
+export function paperTheme(theme: Theme, paper: Paper | null | undefined): Theme
+export function normalizePaper(paper: Paper | null | undefined): NormalizedPaper | null
 
 // msps: canetas de escrita — traço 'draw' com `props.pen`; sem pen = tinta original
 export type PenId = 'ballpoint' | 'pencil'
@@ -307,7 +311,7 @@ export class Editor {
   theme: Theme
   grid: GridId
   /** msps: papel de caderno ativo (null = grade normal) */
-  paper: Required<Paper> | null
+  paper: NormalizedPaper | null
   readonly: boolean
   camera: Camera
   styles: Styles
