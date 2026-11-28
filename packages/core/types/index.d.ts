@@ -31,8 +31,27 @@ export interface Paper {
   marginX?: number
   /** cor da folha, '#rrggbb' (ausente = a do tema) */
   color?: string
+  /** msps: folha com tamanho (mm); ausente = papel sem fim */
+  page?: PaperPage | null
 }
-export type NormalizedPaper = Required<Omit<Paper, 'color'>> & Pick<Paper, 'color'>
+// msps: folhas com tamanho (A4, A3… ou personalizado)
+export type PageFlow = 'pages' | 'continuous'
+export interface PaperPage {
+  /** largura e altura da folha em mm (PAGE_MIN_MM..PAGE_MAX_MM) */
+  width: number
+  height: number
+  /** 'pages' = folhas separadas; 'continuous' = uma folha sem fim, quebras tracejadas */
+  flow?: PageFlow
+}
+export type NormalizedPaperPage = Required<PaperPage>
+export type NormalizedPaper = Required<Omit<Paper, 'color' | 'page'>> & Pick<Paper, 'color'> & { page?: NormalizedPaperPage }
+export const PX_PER_MM: number
+export const PAGE_GAP: number
+export const PAGE_MIN_MM: number
+export const PAGE_MAX_MM: number
+export function normalizePage(page: PaperPage | null | undefined): NormalizedPaperPage | null
+export function pageCountFor(bounds: Bounds | null, page: NormalizedPaperPage): number
+export function pageRect(page: NormalizedPaperPage, index: number): Bounds
 export const PAPER_SPACINGS: Record<PaperSpacingId, number>
 export const PAPER_SPACING_IDS: PaperSpacingId[]
 export const PAPER_MARGIN_X: number
@@ -347,6 +366,8 @@ export class Editor {
   setGrid(id: GridId): void
   /** msps: liga/ajusta o papel de caderno; null volta para a grade */
   setPaper(paper: Paper | null): void
+  /** msps: uma imagem PNG por folha (paper.page); [] sem folha */
+  exportPages(opts?: { scale?: number }): Promise<Blob[]>
   /** msps: modo e tamanho da borracha */
   setEraser(opts: { mode?: EraserMode; size?: EraserSizeId }): void
   eraserMode: EraserMode

@@ -45,6 +45,7 @@ npx vitest run packages/core
 | 6 | Borracha (parcial, traço inteiro, ponta-borracha da caneta) — `erase.js` | feita (em teste) |
 | 7 | Performance (traço vivo fora do store, cache da tela, contorno incremental, eventos previstos, diagnóstico) — `fastink.js`, `liveink.js`, `diagnostics.js` | feita (em teste) |
 | 8 | Acabamento (miniatura — `thumbnail.js`; compactação sem perda dos pontos no MSPowerSearch; impressão já adiantada) | feita (em teste) |
+| 9 | Folhas com tamanho (A0–A6, B4/B5, Carta, Ofício, Legal, Tabloide, personalizado), folhas separadas ou contínua, impressão no mesmo tamanho — `pages.js` | feita (em teste) |
 
 ## Recursos do fork
 
@@ -54,6 +55,13 @@ npx vitest run packages/core
   ele substitui a grade adaptativa da lib (hook único em `Editor._drawGrid`).
   Com papel, `fitContent()` enquadra pelo começo da folha (`paperFitCamera`): x = 0 na borda
   esquerda, sem centralizar — senão, em tela larga, a margem ia parar no meio.
+- **Folhas com tamanho** (`src/pages.js`): `paper.page = { width, height, flow }` com medidas em **mm**
+  (96 dpi: 1 mm = `PX_PER_MM` px do papel). `flow: 'pages'` desenha folhas separadas com a mesa entre elas
+  (`PAGE_GAP`) e as pautas/margem recomeçando em cada folha; `'continuous'` é uma folha sem fim com a quebra
+  de página tracejada. Sem `page` = papel sem fim, como antes. `fitContent()` centraliza a folha na largura.
+  `editor.exportPages({ scale })` devolve um PNG por folha (até a última com escrita), do tamanho exato da
+  folha e sem a linha tracejada — é o que a impressão usa. Hooks: `drawPaper`/`paperFitCamera` em `paper.js`
+  e `_drawGrid(…, opts)` em `editor.js`.
 - **Canetas de escrita** (`src/pens.js`): `editor.setStyle('pen', 'ballpoint' | 'pencil')`; o próximo
   traço 'draw' grava `props.pen` (e não grava `dash`). Traço sem `pen` = tinta original.
   Esferográfica: fina, pouca variação com a pressão, pouco atraso. Lápis: mais largo, grão de

@@ -11,6 +11,7 @@ import {
 } from './shapes.js'
 import { boundsUnion, boundsExpand, boundsContain, clamp, rotWith } from './geometry.js'
 import { drawPaper, normalizePaper, paperTheme, paperFitCamera, paperExportBounds } from './paper.js' // msps: papel de caderno
+import { exportPageImages } from './pages.js' // msps: folhas com tamanho
 import { isPenId } from './pens.js' // msps: canetas de escrita
 import { ERASER_MODES, ERASER_SIZES, isPenEraser, isInkShape, cutInkPoints, inkPiecesToShapes } from './erase.js' // msps: borracha parcial
 import { createLiveInk, extendLiveInk, commitLiveInk, endLiveInk, noteSceneChange, renderLiveInk } from './fastink.js' // msps: escrita rápida
@@ -374,6 +375,10 @@ export class Editor {
     this.paper = normalizePaper(paper)
     this.requestRender()
     this.emit('paper')
+  }
+  // msps: uma imagem PNG por folha (paper.page), do tamanho exato da folha — ver pages.js
+  exportPages({ scale = 2 } = {}) {
+    return exportPageImages(this, { scale })
   }
   // msps: modo e tamanho da borracha ({ mode: 'stroke'|'partial', size: 's'|'m'|'l' })
   // msps: painel de diagnóstico (quadros/s, tempo do quadro, caneta→quadro)
@@ -1781,9 +1786,9 @@ export class Editor {
   // the octave the in-between marks are at full ink, and the picture is the
   // next level's coarse lattice.
   // W/H are device px; the ctx must be untransformed.
-  _drawGrid(ctx, cam, W, H, dpr) {
+  _drawGrid(ctx, cam, W, H, dpr, opts) {
     // msps: o papel de caderno (pautas presas ao papel) substitui a grade adaptativa
-    if (this.paper) return drawPaper(ctx, cam, W, H, dpr, this.paper, this.theme)
+    if (this.paper) return drawPaper(ctx, cam, W, H, dpr, this.paper, this.theme, opts)
     if (this.grid === 'none' || !(cam.z > 0)) return
     // point-like marks (dots, crosses) carry less ink, so they use the darker ramp
     const points = this.grid === 'dots' || this.grid === 'crosses'

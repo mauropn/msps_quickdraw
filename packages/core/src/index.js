@@ -13,6 +13,7 @@ export { pageBounds, localBounds, drawShape, hitShape } from './shapes.js'
 export { strokeOutline, inkOptions } from './freehand.js'
 // msps: papel de caderno
 export { PAPER_SPACINGS, PAPER_SPACING_IDS, PAPER_MARGIN_X, normalizePaper, paperTheme } from './paper.js'
+export { PX_PER_MM, PAGE_GAP, PAGE_MIN_MM, PAGE_MAX_MM, normalizePage, pageCountFor, pageRect } from './pages.js' // msps: folhas com tamanho
 // msps: canetas de escrita
 export { PEN_IDS, penInkOptions, pencilAlpha } from './pens.js'
 // msps: borracha parcial

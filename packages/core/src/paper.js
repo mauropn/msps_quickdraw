@@ -5,6 +5,7 @@
 // Dependency-free ESM (see palette.js).
 
 import { themeOf } from './palette.js'
+import { normalizePage, pagesFitCamera, drawPages } from './pages.js' // msps: folhas com tamanho
 
 /** Espaçamentos das pautas, em px do papel (zoom 1). 'wide' = o 'ruled' original. */
 export const PAPER_SPACINGS = { narrow: 24, medium: 30, wide: 40 }
@@ -31,6 +32,9 @@ export function normalizePaper(paper) {
   const out = { lines, margin, marginX }
   // sem cor = a do tema
   if (typeof paper.color === 'string' && /^#[0-9a-f]{6}$/i.test(paper.color)) out.color = paper.color.toLowerCase()
+  // folha com tamanho (mm); ausente = papel sem fim
+  const page = normalizePage(paper.page)
+  if (page) out.page = page
   return out
 }
 
@@ -61,6 +65,7 @@ export function paperTheme(theme, paper) {
  */
 export function paperFitCamera(bounds, w, h, paper, { maxZoom = 1, minZoom = 0.05 } = {}) {
   const p = normalizePaper(paper) || normalizePaper({})
+  if (p.page) return pagesFitCamera(w, h, p.page, { maxZoom, minZoom })
   const spacing = PAPER_SPACINGS[p.lines] || PAPER_SPACINGS.medium
   if (!bounds) return { x: 0, y: 0, z: Math.min(1, maxZoom) }
   const left = Math.min(0, bounds.x)
@@ -111,9 +116,14 @@ export function paperRuleRows(paper, cam, H, dpr) {
  * Desenha o papel no ctx SEM transformação (px de dispositivo), como o _drawGrid.
  * W/H em px de dispositivo.
  */
-export function drawPaper(ctx, cam, W, H, dpr, paper, theme) {
+export function drawPaper(ctx, cam, W, H, dpr, paper, theme, opts = {}) {
   const p = normalizePaper(paper)
   if (!p) return
+  if (p.page) {
+    const spacing = p.lines === 'none' ? 0 : PAPER_SPACINGS[p.lines]
+    const marginColor = PAPER_MARGIN_COLORS[theme.id === 'dark' ? 'dark' : 'light']
+    return drawPages(ctx, cam, W, H, dpr, p, spacing, theme, marginColor, opts)
+  }
   ctx.save()
   const rows = paperRuleRows(p, cam, H, dpr)
   if (rows.length) {
