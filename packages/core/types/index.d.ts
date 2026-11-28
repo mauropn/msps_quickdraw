@@ -310,6 +310,8 @@ export interface EditorOptions {
   lowLatency?: boolean
   /** msps: com fastInk, estende a ponta com os pontos previstos do navegador (padrão true) */
   predictInk?: boolean
+  /** msps: a ferramenta de texto continua ativa depois de digitar; arrastar com ela desenha a caixa do texto */
+  stickyText?: boolean
 }
 
 export type EditorEvent =

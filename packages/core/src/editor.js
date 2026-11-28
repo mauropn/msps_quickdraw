@@ -42,7 +42,7 @@ const bendMidpoint = (pr) => {
 
 export class Editor {
   // msps: fastInk (escrita rápida, ver fastink.js), lowLatency (canvas desincronizado), predictInk (pontos previstos)
-  constructor({ container, store, theme = 'light', grid = 'lines', readonly = false, camera, styles, geoKind, paper, fastInk = false, lowLatency = false, predictInk = true } = {}) {
+  constructor({ container, store, theme = 'light', grid = 'lines', readonly = false, camera, styles, geoKind, paper, fastInk = false, lowLatency = false, predictInk = true, stickyText = false } = {}) {
     this.container = container
     this.store = store || new Store()
     this.theme = themeOf(theme)
@@ -73,6 +73,8 @@ export class Editor {
     this.fastInk = !!fastInk
     this.lowLatency = !!lowLatency
     this.predictInk = predictInk !== false
+    // msps: a ferramenta de texto continua ativa depois de digitar (escrita à mão + teclado)
+    this.stickyText = !!stickyText
     this._sceneVer = 0
     this._sceneCache = null
     this._diag = null
@@ -626,8 +628,8 @@ export class Editor {
       }
       if (pp.length > 2) return
     }
-    // in pen mode a finger never draws
-    if (this.penMode && e.pointerType === 'touch') return
+    // in pen mode a finger never draws (msps: mas posiciona texto, para digitar)
+    if (this.penMode && e.pointerType === 'touch' && this.tool !== 'text') return
     if (this._pointers.size > 2) return
     if (this.session?.type === 'pinch') return
 
@@ -673,7 +675,7 @@ export class Editor {
     }
     // in pen mode a finger only ever steers the camera — a palm dragging
     // across the glass must not extend the pen's stroke
-    if (this.penMode && e.pointerType === 'touch' && ss.type !== 'pinch' && ss.type !== 'panning') return
+    if (this.penMode && e.pointerType === 'touch' && ss.type !== 'pinch' && ss.type !== 'panning' && ss.type !== 'placing') return
     const s = this._evPoint(e)
     const p = this.screenToPage(s.x, s.y)
 
@@ -714,6 +716,18 @@ export class Editor {
       case 'resizing': return this._dragResize(p, e)
       case 'rotating': return this._dragRotate(p, e)
       case 'handle': return this._dragHandle(p, e)
+      // msps: arrastar com a ferramenta de texto desenha a caixa (largura em que o texto quebra)
+      case 'placing': {
+        if (ss.tool !== 'text' || ss.edit) return
+        const start = this.pageToScreen(ss.page.x, ss.page.y)
+        if (!ss.rect && Math.hypot(s.x - start.x, s.y - start.y) <= 4) return
+        ss.rect = {
+          x: Math.min(ss.page.x, p.x), y: Math.min(ss.page.y, p.y),
+          w: Math.abs(p.x - ss.page.x), h: Math.abs(p.y - ss.page.y),
+        }
+        this.requestRender()
+        return
+      }
       case 'pressing': {
         if (Math.hypot(s.x - ss.start.x, s.y - ss.start.y) > 4) {
           // the press became a drag — start translating (alt = drag a copy)
@@ -784,10 +798,12 @@ export class Editor {
       case 'placing': {
         this.session = null
         if (ss.edit && this.store.has(ss.edit)) {
-          this.setTool('select')
+          if (!this.stickyText) this.setTool('select')
           this.setSelection([ss.edit])
           this._startTextEdit(ss.edit, 'text')
-        } else ss.tool === 'note' ? this._placeNote(ss.page) : this._placeText(ss.page)
+        } else if (ss.tool === 'note') this._placeNote(ss.page)
+        else this._placeText(ss.page, ss.rect && ss.rect.w >= 24 ? ss.rect : null)
+        this.requestRender()
         return
       }
       case 'resizing':
@@ -1092,15 +1108,20 @@ export class Editor {
   }
 
   // ---- text / note ---------------------------------------------------------
-  _placeText(p) {
+  // msps: `box` (caixa desenhada) = texto com largura fixa, quebrando linha dentro dela
+  _placeText(p, box = null) {
     const id = newId()
     this.store.beginBatch()
     this.store.put({
-      id, typeName: 'shape', type: 'text', x: p.x, y: p.y - FONT_SIZES[this.styles.size] * 0.66, rot: 0,
+      id, typeName: 'shape', type: 'text',
+      x: box ? box.x : p.x, y: box ? box.y : p.y - FONT_SIZES[this.styles.size] * 0.66, rot: 0,
       z: this.store.maxZ() + 1,
-      props: { text: '', color: this.styles.color, size: this.styles.size, font: this.styles.font, autosize: true, scale: 1, ...this._opacityProp() },
+      props: {
+        text: '', color: this.styles.color, size: this.styles.size, font: this.styles.font, scale: 1, ...this._opacityProp(),
+        ...(box ? { autosize: false, w: box.w } : { autosize: true }),
+      },
     })
-    this.setTool('select')
+    if (!this.stickyText) this.setTool('select')
     this.setSelection([id])
     this._startTextEdit(id, 'text', { fresh: true })
   }
@@ -1186,7 +1207,8 @@ export class Editor {
     } else {
       lay = textLayout(shape)
       pos = this.pageToScreen(shape.x, shape.y)
-      w = Math.max(lay.w + 4, 40)
+      // msps: caixa desenhada = mesma largura do desenho, para a quebra de linha não mudar ao terminar
+      w = shape.props.autosize === false && shape.props.w ? shape.props.w : Math.max(lay.w + 4, 40)
       h = lay.h + 4
       const p = shape.props
       align = p.align === 'middle' ? 'center' : p.align === 'end' ? 'right' : 'left'
@@ -1994,6 +2016,18 @@ export class Editor {
           }
         }
       }
+    }
+
+    // msps: caixa de texto sendo desenhada
+    if (this.session?.type === 'placing' && this.session.rect) {
+      const r = this.session.rect
+      const tl = this.pageToScreen(r.x, r.y)
+      ctx.save()
+      ctx.strokeStyle = t.selection
+      ctx.lineWidth = 1
+      ctx.setLineDash([5, 4])
+      ctx.strokeRect(tl.x, tl.y, r.w * cam.z, r.h * cam.z)
+      ctx.restore()
     }
 
     // marquee
