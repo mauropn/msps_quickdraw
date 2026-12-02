@@ -16,6 +16,7 @@ import { isPenId } from './pens.js' // msps: canetas de escrita
 import { ERASER_MODES, ERASER_SIZES, isPenEraser, isInkShape, cutInkPoints, inkPiecesToShapes } from './erase.js' // msps: borracha parcial
 import { createLiveInk, extendLiveInk, commitLiveInk, endLiveInk, noteSceneChange, renderLiveInk } from './fastink.js' // msps: escrita rápida
 import { createDiagnostics, diagInput, diagFrame, drawDiagnostics } from './diagnostics.js' // msps: diagnóstico
+import { stencilOf, stencilDefaultSize } from './stencils.js' // msps: formas prontas
 
 const ZOOM_MIN = 0.05
 const ZOOM_MAX = 8
@@ -53,6 +54,8 @@ export class Editor {
     this.camera = camera || { x: 0, y: 0, z: 1 }
     this.styles = { ...DEFAULT_STYLES, ...(styles || {}) }
     this.geoKind = geoKind || 'rectangle'
+    // msps: forma pronta da ferramenta 'geo' (stencils.js); null = a geo de geoKind
+    this.stencilKind = null
     this.tool = 'draw'
     this.selection = new Set()
     this.session = null
@@ -301,7 +304,13 @@ export class Editor {
     this.requestRender()
   }
   setGeoKind(kind) {
-    if (GEO_IDS.includes(kind)) { this.geoKind = kind; this.emit('tool') }
+    if (GEO_IDS.includes(kind)) { this.geoKind = kind; this.stencilKind = null; this.emit('tool') } // msps: stencilKind
+  }
+  // msps: forma pronta para a ferramenta 'geo' (id de STENCILS); null volta à geo comum
+  setStencilKind(id) {
+    if (id !== null && !stencilOf(id)) return
+    this.stencilKind = id
+    this.emit('tool')
   }
   // the selected geo shapes' shared kind: undefined when none is selected,
   // null when they differ
@@ -320,8 +329,9 @@ export class Editor {
   setSelectedGeoKind(kind) {
     if (!GEO_IDS.includes(kind)) return
     this.geoKind = kind
+    this.stencilKind = null // msps: formas prontas
     const ids = [...this.selection].filter((id) => this.store.get(id)?.type === 'geo')
-    if (ids.length) this.store.transact(() => { for (const id of ids) this.store.update(id, { props: { geo: kind } }) })
+    if (ids.length) this.store.transact(() => { for (const id of ids) this.store.update(id, { props: { geo: kind, stencil: undefined } }) })
     this.emit('tool')
   }
   setTheme(id) {
@@ -1069,13 +1079,14 @@ export class Editor {
     this.store.put({
       id, typeName: 'shape', type: 'geo', x: p.x, y: p.y, rot: 0, z: this.store.maxZ() + 1,
       props: {
-        geo: this.geoKind, w: 1, h: 1,
+        geo: this.stencilKind ? 'rectangle' : this.geoKind, w: 1, h: 1,
+        ...(this.stencilKind ? { stencil: this.stencilKind } : {}), // msps: forma pronta
         color: this.styles.color, size: this.styles.size,
         dash: this.styles.dash, fill: this.styles.fill, font: this.styles.font,
         ...this._opacityProp(),
       },
     })
-    this.session = { type: 'geo-create', id, origin: p, dragged: false }
+    this.session = { type: 'geo-create', id, origin: p, dragged: false, stencil: this.stencilKind }
   }
   _dragGeo(p, e) {
     const ss = this.session
@@ -1084,7 +1095,13 @@ export class Editor {
     ss.dragged = true
     let w = p.x - ss.origin.x
     let h = p.y - ss.origin.y
-    if (e.shiftKey) {
+    // msps: forma pronta mantém a proporção do desenho; com Shift, estica livre
+    const st = ss.stencil ? stencilOf(ss.stencil) : null
+    if (st && !e.shiftKey) {
+      const m = Math.max(Math.abs(w) / st.vw, Math.abs(h) / st.vh)
+      w = Math.sign(w || 1) * m * st.vw
+      h = Math.sign(h || 1) * m * st.vh
+    } else if (!st && e.shiftKey) {
       const m = Math.max(Math.abs(w), Math.abs(h))
       w = Math.sign(w || 1) * m
       h = Math.sign(h || 1) * m
@@ -1101,7 +1118,9 @@ export class Editor {
     const s = this.store.get(ss.id)
     if (s && (!ss.dragged || s.props.w < 4 || s.props.h < 4)) {
       // a click drops a ready-made shape
-      this.store.update(s.id, { x: s.x - 80, y: s.y - 80, props: { w: 160, h: 160 } })
+      // msps: forma pronta sai no tamanho e na proporção dela
+      const size = ss.stencil ? stencilDefaultSize(ss.stencil) : { w: 160, h: 160 }
+      this.store.update(s.id, { x: s.x - size.w / 2, y: s.y - size.h / 2, props: size })
     }
     this.store.endBatch()
     // the tool stays: one shape after another

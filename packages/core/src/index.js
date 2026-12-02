@@ -21,6 +21,8 @@ export { ERASER_MODES, ERASER_SIZES, ERASER_SIZE_IDS, isPenEraser } from './eras
 export { LIVE_COMMIT_MS } from './fastink.js' // msps: escrita rápida
 export { createLiveOutline } from './liveink.js' // msps: contorno incremental
 export { renderThumbnail } from './thumbnail.js' // msps: miniatura
+// msps: formas prontas (stencils)
+export { STENCILS, STENCIL_IDS, STENCIL_CATEGORIES, stencilOf, stencilDefaultSize, stencilSvg, stencilPaths } from './stencils.js'
 
 import { Editor } from './editor.js'
 import { buildUI } from './ui.js'

@@ -15,6 +15,7 @@ import {
 } from './geometry.js'
 import { strokeOutline, inkOptions } from './freehand.js'
 import { penInkOptions, penReach, fillPen } from './pens.js' // msps: canetas de escrita
+import { stencilPaths, stencilOf } from './stencils.js' // msps: formas prontas
 
 export const NOTE_W = 200
 const NOTE_PAD = 20
@@ -405,6 +406,18 @@ export function drawShape(ctx, shape, opts) {
       break
     }
     case 'geo': {
+      // msps: forma pronta (props.stencil); id desconhecido cai no retângulo
+      const sp = p.stencil ? stencilPaths(p) : null
+      if (sp) {
+        if (sp.body) fillPath(ctx, sp.body, p, theme)
+        ctx.strokeStyle = col.stroke
+        strokeStyled(ctx, p.dash === 'draw' ? 'solid' : p.dash, SIZES[p.size])
+        ctx.stroke(sp.stroke)
+        ctx.setLineDash([])
+        if (sp.ink) { ctx.fillStyle = col.stroke; ctx.fill(sp.ink) }
+        if (opts.hideText !== 'label') drawLabel(ctx, geoLabelLayout(shape), col.stroke, p.w, p.h)
+        break
+      }
       const path = geoPath(shape)
       fillPath(ctx, path, p, theme)
       ctx.strokeStyle = col.stroke
@@ -527,6 +540,10 @@ export function hitShape(shape, px, py, tol, store) {
       return distToPolyline(l.x, l.y, p.pts, 3) <= tol + (SIZES[p.size] * HIGHLIGHT_SCALE) / 2
     case 'geo': {
       const edgeTol = tol + SIZES[p.size]
+      // msps: forma pronta — a caixa inteira responde ao clique
+      if (p.stencil && stencilOf(p.stencil)) {
+        return l.x >= -edgeTol && l.x <= p.w + edgeTol && l.y >= -edgeTol && l.y <= p.h + edgeTol
+      }
       if (p.geo === 'ellipse') {
         const inside = pointInEllipse(l.x, l.y, p.w / 2, p.h / 2, p.w / 2, p.h / 2)
         if (p.fill !== 'none' || p.label) return inside || nearEllipseEdge(l, p, edgeTol)
@@ -583,6 +600,7 @@ export function marqueeHits(shape, rect) {
   // solid-bodied shapes select on bounds overlap
   if (['text', 'note', 'image'].includes(shape.type)) return true
   if (shape.type === 'geo' && shape.props.fill !== 'none') return true
+  if (shape.type === 'geo' && stencilOf(shape.props.stencil)) return true // msps: forma pronta
   // stroke shapes want a real graze — cheap test on their (unrotated) points
   if (shape.rot) return true
   const p = shape.props

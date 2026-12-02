@@ -53,7 +53,7 @@ if (typeof window !== 'undefined') {
   globalThis.Path2D = class Path2D {
     constructor() { this.ops = [] }
   }
-  for (const fn of ['moveTo', 'lineTo', 'quadraticCurveTo', 'closePath', 'ellipse', 'arc', 'rect', 'roundRect']) {
+  for (const fn of ['moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'closePath', 'ellipse', 'arc', 'rect', 'roundRect']) {
     globalThis.Path2D.prototype[fn] = function (...a) { this.ops.push([fn, a]) }
   }
 

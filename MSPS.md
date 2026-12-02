@@ -46,9 +46,20 @@ npx vitest run packages/core
 | 7 | Performance (traço vivo fora do store, cache da tela, contorno incremental, eventos previstos, diagnóstico) — `fastink.js`, `liveink.js`, `diagnostics.js` | feita (em teste) |
 | 8 | Acabamento (miniatura — `thumbnail.js`; compactação sem perda dos pontos no MSPowerSearch; impressão já adiantada) | feita (em teste) |
 | 9 | Folhas com tamanho (A0–A6, B4/B5, Carta, Ofício, Legal, Tabloide, personalizado), folhas separadas ou contínua, impressão no mesmo tamanho — `pages.js` | feita (em teste) |
+| 10 | Formas: linha, seta, geo da lib e formas prontas por categoria (básicas, fluxograma, banco de dados, tecnologia, eletrônica, pessoas, símbolos) — `stencils.js` + paleta própria no msps_ui | feita (em teste) |
 
 ## Recursos do fork
 
+- **Formas prontas** (`src/stencils.js`): shape `geo` com `props.stencil = '<id>'` (catálogo `STENCILS`,
+  categorias `STENCIL_CATEGORIES`). Herda tudo da geo (cor, espessura, contorno, preenchimento, rótulo com dois
+  cliques, redimensionar/girar); leitor sem o catálogo (ou id desconhecido) desenha um retângulo.
+  `editor.setStencilKind(id | null)` + `setTool('geo')`; `setGeoKind` desliga a forma pronta. Ao arrastar, a forma
+  mantém a proporção do desenho (Shift estica livre); um clique solta no tamanho padrão (`stencilDefaultSize`).
+  Contorno `'draw'` sai contínuo (sem tremido) nas formas prontas. Clique/seleção pela caixa inteira.
+  Cada forma é um desenho em quadro `vw × vh` (partes: caminho SVG M/L/H/V/C/Q/Z, elipse/arco, retângulo;
+  `b` = corpo que recebe preenchimento, `f` = cheio com a tinta); o traço é aplicado depois de esticar.
+  `stencilSvg(id)` gera a prévia dos botões. Hooks em `shapes.js` (`drawShape`, `hitShape`, `marqueeHits`)
+  e `editor.js` (`_beginGeo`/`_dragGeo`/`_endGeo`, `setGeoKind`, `setSelectedGeoKind`).
 - **Papel de caderno** (`src/paper.js`): `new Editor({ paper })` / `editor.setPaper(paper | null)`.
   `paper = { lines: 'none'|'narrow'|'medium'|'wide', margin: boolean, marginX?: number }`.
   Espaçamentos em px do papel: 24 / 30 / 40 (`wide` = o `ruled` original). Quando há papel,

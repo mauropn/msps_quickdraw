@@ -89,6 +89,32 @@ export function createLiveOutline(options?: Record<string, unknown>): {
   stats(): { stable: number; outline: number }
 }
 
+// msps: formas prontas (stencils) — shape 'geo' com props.stencil
+export type StencilCategoryId = 'basic' | 'flow' | 'data' | 'tech' | 'elec' | 'people' | 'symbols'
+export type StencilPart =
+  | string
+  | { d: string; b?: 1; f?: 1 }
+  | { e: [number, number, number, number, number?, number?]; b?: 1; f?: 1 }
+  | { r: [number, number, number, number, number?]; b?: 1; f?: 1 }
+export interface Stencil {
+  id: string
+  cat: StencilCategoryId
+  label: string
+  /** quadro do desenho */
+  vw: number
+  vh: number
+  parts: StencilPart[]
+}
+export const STENCILS: Record<string, Stencil>
+export const STENCIL_IDS: string[]
+export const STENCIL_CATEGORIES: { id: StencilCategoryId; label: string }[]
+export function stencilOf(id: unknown): Stencil | null
+/** tamanho da forma solta com um clique (lado maior = max px, padrão 140) */
+export function stencilDefaultSize(id: string, max?: number): { w: number; h: number }
+/** SVG de prévia (string) da forma; '' se o id não existe */
+export function stencilSvg(id: string, opts?: { size?: number; stroke?: string; strokeWidth?: number; fill?: string }): string
+export function stencilPaths(props: { stencil?: string; w?: number; h?: number }): { stroke: Path2D; body: Path2D | null; ink: Path2D | null } | null
+
 export interface Camera { x: number; y: number; z: number }
 
 export interface Styles {
@@ -337,6 +363,8 @@ export class Editor {
   camera: Camera
   styles: Styles
   geoKind: GeoId
+  /** msps: forma pronta da ferramenta 'geo'; null = a geo de geoKind */
+  stencilKind: string | null
   tool: ToolId
   selection: Set<string>
   penMode: boolean
@@ -363,6 +391,8 @@ export class Editor {
   selectedGeoKind(): GeoId | null | undefined
   /** Re-kind the selected geo shapes in place; the selection stays. */
   setSelectedGeoKind(kind: GeoId): void
+  /** msps: forma pronta para a ferramenta 'geo' (id de STENCILS); null volta à geo comum */
+  setStencilKind(id: string | null): void
   setTheme(id: ThemeId | string): void
   /** 'none' | 'lines' | 'ruled' | 'dots' | 'crosses' | 'iso' — the backdrop behind the drawing. */
   setGrid(id: GridId): void
