@@ -23,6 +23,7 @@ export { createLiveOutline } from './liveink.js' // msps: contorno incremental
 export { renderThumbnail } from './thumbnail.js' // msps: miniatura
 // msps: formas prontas (stencils)
 export { STENCILS, STENCIL_IDS, STENCIL_CATEGORIES, stencilOf, stencilDefaultSize, stencilSvg, stencilPaths } from './stencils.js'
+export { isDocLayer } from './doclayer.js' // msps: camada sobre documento
 
 import { Editor } from './editor.js'
 import { buildUI } from './ui.js'

@@ -17,6 +17,7 @@ import { ERASER_MODES, ERASER_SIZES, isPenEraser, isInkShape, cutInkPoints, inkP
 import { createLiveInk, extendLiveInk, commitLiveInk, endLiveInk, noteSceneChange, renderLiveInk } from './fastink.js' // msps: escrita rápida
 import { createDiagnostics, diagInput, diagFrame, drawDiagnostics } from './diagnostics.js' // msps: diagnóstico
 import { stencilOf, stencilDefaultSize } from './stencils.js' // msps: formas prontas
+import { beginDocPan, moveDocPan, emitDocPan } from './doclayer.js' // msps: camada sobre documento
 
 const ZOOM_MIN = 0.05
 const ZOOM_MAX = 8
@@ -43,7 +44,8 @@ const bendMidpoint = (pr) => {
 
 export class Editor {
   // msps: fastInk (escrita rápida, ver fastink.js), lowLatency (canvas desincronizado), predictInk (pontos previstos)
-  constructor({ container, store, theme = 'light', grid = 'lines', readonly = false, camera, styles, geoKind, paper, fastInk = false, lowLatency = false, predictInk = true, stickyText = false } = {}) {
+  // msps: docLayer (camada transparente sobre um documento do hospedeiro, ver doclayer.js)
+  constructor({ container, store, theme = 'light', grid = 'lines', readonly = false, camera, styles, geoKind, paper, fastInk = false, lowLatency = false, predictInk = true, stickyText = false, docLayer = false } = {}) {
     this.container = container
     this.store = store || new Store()
     this.theme = themeOf(theme)
@@ -78,6 +80,9 @@ export class Editor {
     this.predictInk = predictInk !== false
     // msps: a ferramenta de texto continua ativa depois de digitar (escrita à mão + teclado)
     this.stickyText = !!stickyText
+    // msps: camada sobre documento — fundo transparente, câmera do hospedeiro, arrasto rola o documento
+    this.docLayer = !!docLayer
+    this.onDocPan = null
     this._sceneVer = 0
     this._sceneCache = null
     this._diag = null
@@ -92,6 +97,7 @@ export class Editor {
 
     // DOM
     container.classList.add('qd-root')
+    if (this.docLayer) container.classList.add('qd-doclayer') // msps: camada sobre documento (fundo transparente)
     container.tabIndex = 0
     this.canvas = document.createElement('canvas')
     this.canvas.className = 'qd-canvas'
@@ -185,10 +191,12 @@ export class Editor {
     this.emit('camera')
   }
   pan(dxScreen, dyScreen) {
+    if (this.docLayer) return emitDocPan(this, dxScreen, dyScreen) // msps: o hospedeiro rola o documento
     const c = this.camera
     this.setCamera({ ...c, x: c.x + dxScreen / c.z, y: c.y + dyScreen / c.z })
   }
   zoomAt(sx, sy, mult, opts) {
+    if (this.docLayer) return // msps: o zoom é o do documento (hospedeiro)
     const c = this.camera
     const z = clamp(c.z * mult, ZOOM_MIN, ZOOM_MAX)
     const p = this.screenToPage(sx, sy)
@@ -638,6 +646,8 @@ export class Editor {
       }
       if (pp.length > 2) return
     }
+    // msps: camada sobre documento — no modo caneta, o dedo rola o documento
+    if (this.docLayer && this.penMode && e.pointerType === 'touch') return beginDocPan(this, e)
     // in pen mode a finger never draws (msps: mas posiciona texto, para digitar)
     if (this.penMode && e.pointerType === 'touch' && this.tool !== 'text') return
     if (this._pointers.size > 2) return
@@ -647,6 +657,7 @@ export class Editor {
     // msps: ponta-borracha da caneta apaga, seja qual for a ferramenta
     if (isPenEraser(e)) return this._beginErase(p)
     if (e.button === 1 || this.spaceHeld || this.tool === 'hand') {
+      if (this.docLayer) return beginDocPan(this, e) // msps: camada sobre documento
       this.session = { type: 'panning', last: s }
       this._syncCursor('grabbing')
       return
@@ -691,6 +702,7 @@ export class Editor {
 
     switch (ss.type) {
       case 'pinch': {
+        if (this.docLayer) return // msps: o zoom é o do documento (hospedeiro)
         const pp = this._pinchPoints()
         if (pp.length < 2) return
         const [a, b] = pp
@@ -704,6 +716,7 @@ export class Editor {
         return
       }
       case 'panning': {
+        if (ss.doc) return moveDocPan(this, ss, e) // msps: camada sobre documento
         this.pan(s.x - ss.last.x, s.y - ss.last.y)
         ss.last = s
         return
@@ -1594,7 +1607,7 @@ export class Editor {
   }
 
   _wheel(e) {
-    if (this.readonly) return
+    if (this.readonly || this.docLayer) return // msps: na camada sobre documento a roda rola a página
     e.preventDefault()
     const s = this._evPoint(e)
     if (e.ctrlKey || e.metaKey) {
@@ -1791,6 +1804,7 @@ export class Editor {
   // canvas and image export
   // msps: skipId — deixa um shape de fora (o traço da escrita rápida, desenhado por cima)
   renderScene(ctx, cam, w, h, { dpr = 1, background = true, hideEditing = false, skipId = null } = {}) {
+    if (this.docLayer) background = false // msps: camada sobre documento — só a tinta
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     if (background) {
       ctx.fillStyle = this.theme.background

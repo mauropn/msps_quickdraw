@@ -47,6 +47,7 @@ npx vitest run packages/core
 | 8 | Acabamento (miniatura — `thumbnail.js`; compactação sem perda dos pontos no MSPowerSearch; impressão já adiantada) | feita (em teste) |
 | 9 | Folhas com tamanho (A0–A6, B4/B5, Carta, Ofício, Legal, Tabloide, personalizado), folhas separadas ou contínua, impressão no mesmo tamanho — `pages.js` | feita (em teste) |
 | 10 | Formas: linha, seta, geo da lib e formas prontas por categoria (básicas, fluxograma, banco de dados, tecnologia, eletrônica, pessoas, símbolos) — `stencils.js` + paleta própria no msps_ui | feita (em teste) |
+| 11 | Camada sobre documento (fundo transparente, câmera do hospedeiro, arrasto rola o documento) para escrever sobre PDFs/imagens em Notas › Documento — `doclayer.js` | feita (em teste) |
 
 ## Recursos do fork
 
@@ -60,6 +61,14 @@ npx vitest run packages/core
   `b` = corpo que recebe preenchimento, `f` = cheio com a tinta); o traço é aplicado depois de esticar.
   `stencilSvg(id)` gera a prévia dos botões. Hooks em `shapes.js` (`drawShape`, `hitShape`, `marqueeHits`)
   e `editor.js` (`_beginGeo`/`_dragGeo`/`_endGeo`, `setGeoKind`, `setSelectedGeoKind`).
+
+- **Camada sobre documento** (`src/doclayer.js`): `new Editor({ docLayer: true })`. Fundo transparente (sem cor,
+  grade ou papel; classe `qd-doclayer`), a câmera é do hospedeiro (`setCamera({ x: 0, y: 0, z })` alinhada à página:
+  roda, pinça e atalhos não dão zoom; a roda segue para a página rolar). A mão (ferramenta, espaço, botão do meio) e,
+  no modo caneta, o dedo chamam `editor.onDocPan(dx, dy)` para o hospedeiro rolar o documento. A tinta fica na
+  unidade do documento (pontos do PDF). Hooks em `editor.js` (`pan`, `zoomAt`, `_pointerDown`, `_pointerMove`,
+  `_wheel`, `renderScene`) e CSS no fim de `quickdraw.css`.
+
 - **Papel de caderno** (`src/paper.js`): `new Editor({ paper })` / `editor.setPaper(paper | null)`.
   `paper = { lines: 'none'|'narrow'|'medium'|'wide', margin: boolean, marginX?: number }`.
   Espaçamentos em px do papel: 24 / 30 / 40 (`wide` = o `ruled` original). Quando há papel,

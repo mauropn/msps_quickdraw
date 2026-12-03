@@ -73,6 +73,8 @@ export const ERASER_MODES: EraserMode[]
 export const ERASER_SIZES: Record<EraserSizeId, number>
 export const ERASER_SIZE_IDS: EraserSizeId[]
 /** ponta-borracha da caneta (buttons & 32) */
+/** msps: camada sobre documento */
+export function isDocLayer(editor: Editor | null | undefined): boolean
 export function isPenEraser(e: { pointerType: string; buttons?: number; button?: number }): boolean
 
 // msps: escrita rápida — de quanto em quanto tempo (ms) o traço em andamento vai para o store
@@ -338,6 +340,11 @@ export interface EditorOptions {
   predictInk?: boolean
   /** msps: a ferramenta de texto continua ativa depois de digitar; arrastar com ela desenha a caixa do texto */
   stickyText?: boolean
+  /**
+   * msps: camada sobre documento — fundo transparente, câmera definida pelo hospedeiro
+   * (roda/pinça/atalhos não dão zoom) e arrastar com a mão chama `onDocPan` para o hospedeiro rolar.
+   */
+  docLayer?: boolean
 }
 
 export type EditorEvent =
@@ -410,6 +417,10 @@ export class Editor {
   fastInk: boolean
   lowLatency: boolean
   predictInk: boolean
+  /** msps: camada sobre documento (ver EditorOptions.docLayer) */
+  readonly docLayer: boolean
+  /** msps: camada sobre documento — o arrasto da mão/dedo pede para rolar o documento (px da tela) */
+  onDocPan: ((dx: number, dy: number) => void) | null
   setReadonly(ro: boolean): void
   setPenMode(on: boolean): void
   setStyle<K extends keyof Styles>(key: K, value: Styles[K]): void
