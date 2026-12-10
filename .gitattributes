@@ -1,0 +1,12 @@
+# Fim de linha sempre LF (Linux), mesmo quando a pasta é aberta/editada pelo Windows.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.pdf binary
