@@ -18,6 +18,8 @@ import { createLiveInk, extendLiveInk, commitLiveInk, endLiveInk, noteSceneChang
 import { createDiagnostics, diagInput, diagFrame, drawDiagnostics } from './diagnostics.js' // msps: diagnóstico
 import { stencilOf, stencilDefaultSize } from './stencils.js' // msps: formas prontas
 import { beginDocPan, moveDocPan, emitDocPan } from './doclayer.js' // msps: camada sobre documento
+import { startRichEdit, layoutRichEditor, formatText, textFormatState, stripRich, registerFontAssets, addFontAsset } from './richedit.js' // msps: texto formatado
+import { onFontsChange, fontFamily, loadTextFonts } from './richtext.js' // msps: fontes importadas
 
 const ZOOM_MIN = 0.05
 const ZOOM_MAX = 8
@@ -112,8 +114,10 @@ export class Editor {
     }
 
     this._bind()
+    registerFontAssets(this.store.all()) // msps: fontes importadas guardadas na nota
     this._unsubStore = this.store.listen((diff) => {
       if (diff) noteSceneChange(this, diff) // msps: cache da escrita rápida
+      if (diff) registerFontAssets([...Object.values(diff.added || {}), ...Object.values(diff.updated || {}).map((u) => u[1])]) // msps: fontes importadas
       this._pruneSelection()
       this.requestRender()
       this.emit('change')
@@ -128,6 +132,7 @@ export class Editor {
       resetTextLayouts()
       this.requestRender()
     }
+    this._unsubFonts = onFontsChange(this._onFonts) // msps: fonte importada carregou
     if (typeof document !== 'undefined' && document.fonts) {
       document.fonts.addEventListener('loadingdone', this._onFonts)
       document.fonts.load(`500 20px ${FONTS.draw}`, 'Ag').then(this._onFonts, () => {})
@@ -435,6 +440,13 @@ export class Editor {
     return pts
   }
   setStyle(key, value) {
+    // msps: editando texto, cor/fonte/tamanho valem só para o trecho selecionado
+    if (this.editing?.rich && (key === 'color' || key === 'font' || key === 'size')) {
+      this.styles = { ...this.styles, [key]: value }
+      formatText(this, key, value)
+      this.emit('styles')
+      return
+    }
     this.styles = { ...this.styles, [key]: value }
     if (this.selection.size) {
       const APPLIES = {
@@ -449,7 +461,8 @@ export class Editor {
       this.store.transact(() => {
         for (const id of this.selection) {
           const s = this.store.get(id)
-          if (s && APPLIES[key]?.includes(s.type)) this.store.update(id, { props: { [key]: value } })
+          // msps: texto formatado — os trechos com cor/fonte/tamanho próprios passam a seguir a caixa
+          if (s && APPLIES[key]?.includes(s.type)) this.store.update(id, { props: { [key]: value, ...(s.type === 'text' ? stripRich(s.props, key) : null) } })
         }
       })
     }
@@ -459,6 +472,17 @@ export class Editor {
     const o = this.styles.opacity
     return typeof o === 'number' && o < 1 ? { opacity: o } : {}
   }
+  // msps: texto formatado — ver richedit.js
+  formatText(cmd, value) { formatText(this, cmd, value) }
+  textFormatState() { return textFormatState(this) }
+  addFontAsset(font) { return addFontAsset(this, font) }
+  /** Espera as fontes do texto (antes de exportar/imprimir) e refaz o layout. */
+  async loadTextFonts() {
+    await loadTextFonts(this.store.shapes())
+    resetTextLayouts()
+    this.requestRender()
+  }
+
   // shared styles of the selection (null value = mixed), or the pen styles
   currentStyles() {
     if (!this.selection.size) return { ...this.styles }
@@ -1177,6 +1201,7 @@ export class Editor {
     const shape = this.store.get(id)
     if (!shape) return
     if (!fresh) this.store.beginBatch()
+    if (field === 'text' && shape.type === 'text') return startRichEdit(this, id, fresh) // msps: texto formatado
     const ta = document.createElement('textarea')
     ta.className = 'qd-text-edit'
     ta.value = field === 'label' ? shape.props.label || '' : shape.props.text || ''
@@ -1228,7 +1253,7 @@ export class Editor {
     } else if (shape.type === 'geo' && ed.field === 'label') {
       const p = shape.props
       const fs = FONT_SIZES[p.labelSize || 's'] * (p.labelScale || 1)
-      const fam = FONTS[p.font || 'draw']
+      const fam = fontFamily(p.font) // msps: fontes da lib e importadas
       pos = this.pageToScreen(shape.x + 8, shape.y + 8)
       w = p.w - 16
       h = p.h - 16
@@ -1246,6 +1271,7 @@ export class Editor {
       align = p.align === 'middle' ? 'center' : p.align === 'end' ? 'right' : 'left'
       ta.style.font = `500 ${lay.fontSize * z}px ${lay.font}`
       ta.style.lineHeight = lay.lh * z + 'px'
+      if (ed.rich) layoutRichEditor(this, ta, shape) // msps: texto formatado
     }
     const col = this.theme.colors[shape.props.color || 'black']
     ta.style.left = pos.x + 'px'
@@ -1261,6 +1287,7 @@ export class Editor {
     if (!ed) return
     this.editing = null
     const shape = this.store.get(ed.id)
+    ed.cleanup?.() // msps: texto formatado
     ed.textarea.remove()
     if (shape) {
       const value = ed.field === 'label' ? shape.props.label : shape.props.text
@@ -2190,6 +2217,7 @@ export class Editor {
     cancelAnimationFrame(this._laserRaf || 0)
     this._unsubStore()
     this._unsubHistory()
+    this._unsubFonts?.() // msps: fontes importadas
     if (typeof document !== 'undefined' && document.fonts) document.fonts.removeEventListener('loadingdone', this._onFonts)
     this._ro.disconnect()
     const c = this.container

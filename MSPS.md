@@ -48,8 +48,25 @@ npx vitest run packages/core
 | 9 | Folhas com tamanho (A0–A6, B4/B5, Carta, Ofício, Legal, Tabloide, personalizado), folhas separadas ou contínua, impressão no mesmo tamanho — `pages.js` | feita (em teste) |
 | 10 | Formas: linha, seta, geo da lib e formas prontas por categoria (básicas, fluxograma, banco de dados, tecnologia, eletrônica, pessoas, símbolos) — `stencils.js` + paleta própria no msps_ui | feita (em teste) |
 | 11 | Camada sobre documento (fundo transparente, câmera do hospedeiro, arrasto rola o documento) para escrever sobre PDFs/imagens em Notas › Documento — `doclayer.js` | feita (em teste) |
+| 12 | Texto formatado (negrito, itálico, sublinhado, cor/fonte/tamanho por trecho, marcadores), fontes que vêm com a lib e fontes importadas — `richtext.js`, `richedit.js`, `richfonts.css` + barra própria no msps_ui + biblioteca de fontes na API (`/api/notes/preferences/fonts`) | feita (em teste) |
 
 ## Recursos do fork
+
+- **Texto formatado** (`src/richtext.js` modelo/layout/desenho/fontes, `src/richedit.js` edição): a caixa `text` ganha
+  `props.rich` = parágrafos `{ list?: 'bullet', runs: [{ t, b?, i?, u?, c?, f?, s? }] }` (c = ColorId, f = chave da fonte,
+  s = px do papel antes do `scale`; ausente = o valor da caixa). `props.text` continua com o texto puro (busca, miniatura,
+  leitores antigos, que mostram o texto sem formatação). Sem formatação, `rich` não é gravado.
+  A edição da caixa de texto é um contenteditable (notas adesivas e rótulos de formas seguem no textarea).
+  `editor.formatText(cmd, value)` (bold/italic/underline/bullet/color/font/size/fontSize/grow/shrink): editando, vale para
+  o trecho selecionado (cursor dentro de uma palavra = a palavra; fora = o que for digitado); sem editar, para as caixas
+  selecionadas inteiras. Editando, `setStyle('color'|'font'|'size')` também vale só para o trecho; na caixa inteira, tira
+  os valores próprios dos trechos. `textFormatState()` + evento `'textformat'` para a barra do hospedeiro.
+  Controles do hospedeiro com `data-qd-keep-edit` não terminam a edição ao receber o foco.
+  Fontes: `RICH_FONTS` (as originais + 12 livres em `fonts/rich`, `@font-face` em `richfonts.css`, exportado como
+  `@quickdrawjs/core/richfonts.css`) e importadas (`registerFont`, chave `'u:<id>'`). A fonte importada fica na nota como
+  registro `{ typeName: 'asset', kind: 'font', id: 'font:<id>', fontId, name, src }` (`editor.addFontAsset`), registrado
+  ao abrir. `editor.loadTextFonts()` antes de exportar/imprimir. Hooks em `shapes.js` (`textLayout`, `drawShape`,
+  `resetTextLayouts`, `fontFamily`) e `editor.js` (`_startTextEdit`, `_layoutTextEditor`, `_commitText`, `setStyle`).
 
 - **Formas prontas** (`src/stencils.js`): shape `geo` com `props.stencil = '<id>'` (catálogo `STENCILS`,
   categorias `STENCIL_CATEGORIES`). Herda tudo da geo (cor, espessura, contorno, preenchimento, rótulo com dois

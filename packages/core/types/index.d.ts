@@ -14,6 +14,8 @@ export type SizeId = 's' | 'm' | 'l' | 'xl'
 export type DashId = 'draw' | 'solid' | 'dashed' | 'dotted'
 export type FillId = 'none' | 'semi' | 'solid' | 'pattern'
 export type FontId = 'draw' | 'sans' | 'serif' | 'mono'
+/** msps: chave de fonte do texto: as originais, as que vêm com a lib (RICH_FONTS) ou importada ('u:<id>'). */
+export type FontKey = FontId | (string & {})
 export type GeoId = 'rectangle' | 'ellipse' | 'triangle' | 'diamond' | 'hexagon' | 'star' | 'cloud'
 export type ThemeId = 'light' | 'dark'
 export type GridId = 'none' | 'lines' | 'ruled' | 'dots' | 'crosses' | 'iso'
@@ -124,7 +126,7 @@ export interface Styles {
   size: SizeId
   dash: DashId
   fill: FillId
-  font: FontId
+  font: FontKey
   /** 0.1–1; shapes drawn under 1 keep it as their own `opacity` prop */
   opacity: number
   /** msps: caneta de escrita do lápis 'draw'; ausente = tinta original */
@@ -153,6 +155,10 @@ export interface AssetRecord {
   src: string
   w: number
   h: number
+  /** msps: 'font' = fonte importada guardada na nota (sem w/h; `fontId`, `name`) */
+  kind?: 'font'
+  fontId?: string
+  name?: string
 }
 
 export type BoardRecord = ShapeRecord | AssetRecord
@@ -350,6 +356,8 @@ export interface EditorOptions {
 export type EditorEvent =
   | 'change' | 'history' | 'camera' | 'tool' | 'styles' | 'selection'
   | 'theme' | 'grid' | 'edit' | 'scribbles' | 'penmode' | 'help' | 'paper' | 'eraser'
+  /** msps: mudou o estilo do trecho em edição ou da caixa de texto selecionada (ver textFormatState) */
+  | 'textformat'
 
 /**
  * The editor: camera, tools, selection, input and rendering over a Store.
@@ -425,6 +433,18 @@ export class Editor {
   setPenMode(on: boolean): void
   setStyle<K extends keyof Styles>(key: K, value: Styles[K]): void
   currentStyles(): Partial<{ [K in keyof Styles]: Styles[K] | null }>
+  /**
+   * msps: texto formatado. Editando uma caixa de texto, vale para o trecho selecionado (cursor dentro de uma
+   * palavra = a palavra; parado fora dela = o que for digitado em seguida); sem editar, para as caixas de texto
+   * selecionadas inteiras. color = ColorId, font = FontKey, size = SizeId, fontSize = px do papel.
+   * Editando, setStyle('color' | 'font' | 'size') também vale só para o trecho.
+   */
+  formatText(cmd: TextFormat, value?: any): void
+  textFormatState(): TextFormatState
+  /** msps: guarda uma fonte importada na nota (src = data URL) e a registra; devolve a chave ('u:<id>'). */
+  addFontAsset(font: { id: string; name: string; src: string }): string
+  /** msps: espera as fontes usadas pelo texto (antes de exportar/imprimir). */
+  loadTextFonts(): Promise<void>
 
   // selection
   setSelection(ids: string[]): void
@@ -515,3 +535,42 @@ export interface CreateQuickdrawOptions extends EditorOptions {
 
 /** One call: editor + toolbar chrome in a container. */
 export function createQuickdraw(opts: CreateQuickdrawOptions): QuickdrawInstance
+
+// ---- msps: texto formatado -------------------------------------------------------
+
+export type TextFormat = 'bold' | 'italic' | 'underline' | 'bullet' | 'color' | 'font' | 'size' | 'fontSize' | 'grow' | 'shrink'
+export const TEXT_FORMATS: TextFormat[]
+
+export interface TextFormatState {
+  /** há texto para formatar: editando, caixa de texto selecionada ou ferramenta Texto */
+  active: boolean
+  editing: boolean
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  bullet: boolean
+  /** null = misturado */
+  color: ColorId | null
+  font: FontKey | null
+  /** px do papel; null = misturado */
+  fontSize: number | null
+}
+
+/** Um trecho do texto formatado (`props.rich` da caixa de texto). Ausente = o valor da caixa. */
+export interface RichRun { t: string; b?: true; i?: true; u?: true; c?: ColorId; f?: FontKey; s?: number }
+export interface RichParagraph { list?: 'bullet'; runs: RichRun[] }
+
+export interface RichFont { id: FontKey; label: string; family: string; imported?: boolean }
+export const RICH_FONTS: RichFont[]
+/** Tamanhos de A+ / A−, em px do papel. */
+export const FONT_STEPS: number[]
+/** As fontes da lib e as importadas já registradas. */
+export function fontList(): RichFont[]
+export function fontFamily(key?: FontKey): string
+/** Registra uma fonte importada (src = data URL ou URL); devolve a chave 'u:<id>'. */
+export function registerFont(font: { id: string; name: string; src: string }): string
+export function importedFontKey(id: string): string
+export function fontAssetId(id: string): string
+export function onFontsChange(fn: () => void): () => void
+export function richOf(props: Record<string, any>): RichParagraph[]
+export function plainOf(paras: RichParagraph[]): string

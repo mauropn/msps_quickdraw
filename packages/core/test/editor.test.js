@@ -264,12 +264,13 @@ describe('selection & transforms', () => {
 })
 
 describe('text & notes', () => {
-  it('placing text opens a textarea; typing commits; empty evaporates', () => {
+  // msps: a caixa de texto é um contenteditable (texto formatado, ver richedit.js)
+  it('placing text opens the text box; typing commits; empty evaporates', () => {
     editor.setTool('text')
     drag(editor, [[50, 50]])
-    const ta = container.querySelector('textarea.qd-text-edit')
+    const ta = container.querySelector('.qd-rich-edit')
     expect(ta).toBeTruthy()
-    ta.value = 'hello world'
+    ta.innerHTML = '<div>hello world</div>'
     ta.dispatchEvent(new window.Event('input'))
     editor._commitText()
     const [s] = editor.store.shapes()
@@ -286,8 +287,8 @@ describe('text & notes', () => {
   function placeText(x, y, text) {
     editor.setTool('text')
     drag(editor, [[x, y]])
-    const ta = container.querySelector('textarea.qd-text-edit')
-    ta.value = text
+    const ta = container.querySelector('.qd-rich-edit') // msps: texto formatado
+    ta.textContent = text
     ta.dispatchEvent(new window.Event('input'))
     editor._commitText()
     return editor.store.shapes().find((s) => s.type === 'text')
@@ -302,7 +303,7 @@ describe('text & notes', () => {
     const b = editor.selectionBounds()
     drag(editor, [[b.x + b.w / 2, b.y + b.h / 2]])
     expect(editingId()).toBe(t.id)
-    expect(container.querySelector('textarea.qd-text-edit').value).toBe('hello')
+    expect(container.querySelector('.qd-rich-edit').textContent).toBe('hello') // msps: texto formatado
   })
 
   it('a first tap on unselected text only selects it', () => {

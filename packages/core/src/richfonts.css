@@ -1,0 +1,268 @@
+/* msps: fontes do texto formatado (richtext.js). Todas SIL Open Font License 1.1 — licenças em fonts/rich/*-LICENSE.txt.
+ * Só o subconjunto latino (inclui acentos do português). O arquivo só é baixado quando a fonte é usada.
+ * O texto normal da lib é desenhado com peso 500 e o negrito com 700: o arquivo regular cobre 400–600. */
+
+@font-face {
+  font-family: 'QD Roboto';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/roboto-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Roboto';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/roboto-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Roboto';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/rich/roboto-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Open Sans';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/open-sans-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Open Sans';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/open-sans-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Open Sans';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/rich/open-sans-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Lato';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/lato-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Lato';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/lato-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Lato';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/rich/lato-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Montserrat';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/montserrat-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Montserrat';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/montserrat-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Montserrat';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/rich/montserrat-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Oswald';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/oswald-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Oswald';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/oswald-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Merriweather';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/merriweather-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Merriweather';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/merriweather-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Merriweather';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/rich/merriweather-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Lora';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/lora-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Lora';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/lora-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Lora';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/rich/lora-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Playfair Display';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/playfair-display-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Playfair Display';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/playfair-display-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Playfair Display';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/rich/playfair-display-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Roboto Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/roboto-mono-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Roboto Mono';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/roboto-mono-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Roboto Mono';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/rich/roboto-mono-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Caveat';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/caveat-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Caveat';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/caveat-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Dancing Script';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/dancing-script-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Dancing Script';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rich/dancing-script-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'QD Patrick Hand';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/rich/patrick-hand-latin-400-normal.woff2') format('woff2');
+}
+
+/* msps: a caixa de texto formatado em edição (richedit.js) — mesmo desenho do canvas */
+.qd-rich-edit {
+  min-width: 8px;
+  word-break: normal;
+  overflow-wrap: normal;
+  cursor: text;
+}
+.qd-rich-edit:focus { outline: 1.5px dashed rgba(110, 140, 200, 0.55); }
+.qd-rich-edit > div { margin: 0; padding: 0; }
+.qd-rich-edit > div[data-list='bullet'] { position: relative; padding-left: 1.1em; }
+.qd-rich-edit > div[data-list='bullet']::before {
+  content: '•';
+  position: absolute;
+  left: 0.275em;
+  font-style: normal;
+}

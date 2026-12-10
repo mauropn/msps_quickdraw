@@ -24,6 +24,12 @@ export { renderThumbnail } from './thumbnail.js' // msps: miniatura
 // msps: formas prontas (stencils)
 export { STENCILS, STENCIL_IDS, STENCIL_CATEGORIES, stencilOf, stencilDefaultSize, stencilSvg, stencilPaths } from './stencils.js'
 export { isDocLayer } from './doclayer.js' // msps: camada sobre documento
+// msps: texto formatado e fontes (da lib e importadas)
+export {
+  RICH_FONTS, FONT_STEPS, fontList, fontFamily, registerFont, importedFontKey, fontAssetId, onFontsChange,
+  richOf, plainOf,
+} from './richtext.js'
+export { TEXT_FORMATS } from './richedit.js'
 
 import { Editor } from './editor.js'
 import { buildUI } from './ui.js'

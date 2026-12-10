@@ -13,7 +13,8 @@
     },
     "./quickdraw.css": "./src/quickdraw.css",
     "./styles.css": "./src/quickdraw.css",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./richfonts.css": "./src/richfonts.css"
   },
   "files": [
     "src",

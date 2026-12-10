@@ -16,6 +16,7 @@ import {
 import { strokeOutline, inkOptions } from './freehand.js'
 import { penInkOptions, penReach, fillPen } from './pens.js' // msps: canetas de escrita
 import { stencilPaths, stencilOf } from './stencils.js' // msps: formas prontas
+import { fontFamily, layoutRich, drawRich, resetRichMetrics } from './richtext.js' // msps: texto formatado
 
 export const NOTE_W = 200
 const NOTE_PAD = 20
@@ -133,6 +134,7 @@ export function lineBaseline(font, fontSize, lh) {
 export function resetTextLayouts() {
   layoutCache = new WeakMap()
   baselineCache.clear()
+  resetRichMetrics() // msps: texto formatado
 }
 
 // ---- text layout -----------------------------------------------------------
@@ -161,9 +163,15 @@ export function textLayout(shape) {
   const hit = layoutCache.get(p)
   if (hit) return hit
   const fontSize = FONT_SIZES[p.size] * (p.scale || 1)
-  const font = FONTS[p.font || 'draw']
+  const font = fontFamily(p.font) // msps: fontes da lib e importadas
   const lh = fontSize * 1.32
   const maxW = p.autosize === false && p.w ? p.w : 0
+  // msps: texto formatado (trechos com estilo próprio, marcadores)
+  if (Array.isArray(p.rich) && p.rich.length) {
+    const rich = { ...layoutRich(p.rich, { fontSize, fontKey: p.font || 'draw', scale: p.scale || 1, maxW }), font }
+    layoutCache.set(p, rich)
+    return rich
+  }
   const lines = wrapLines(p.text, font, fontSize, maxW)
   const w = maxW || Math.max(8, ...lines.map((l) => l.w)) + 2
   const l = { lines, fontSize, font, lh, w, h: Math.max(lh, lines.length * lh) }
@@ -176,7 +184,7 @@ export function noteLayout(shape) {
   const hit = layoutCache.get(p)
   if (hit) return hit
   const fontSize = NOTE_FONT_SIZES[p.size]
-  const font = FONTS[p.font || 'draw']
+  const font = fontFamily(p.font) // msps: fontes da lib e importadas
   const lh = fontSize * 1.35
   const lines = wrapLines(p.text, font, fontSize, NOTE_W - NOTE_PAD * 2)
   const textH = lines.length * lh
@@ -192,7 +200,7 @@ function geoLabelLayout(shape) {
   let hit = layoutCache.get(key)
   if (hit) return hit
   const fontSize = FONT_SIZES[p.labelSize || 's'] * (p.labelScale || 1)
-  const font = FONTS[p.font || 'draw']
+  const font = fontFamily(p.font) // msps: fontes da lib e importadas
   const lh = fontSize * 1.3
   const lines = wrapLines(p.label, font, fontSize, Math.max(24, p.w - LABEL_PAD * 2))
   hit = { lines, fontSize, font, lh, textH: lines.length * lh }
@@ -460,6 +468,10 @@ export function drawShape(ctx, shape, opts) {
     }
     case 'text': {
       const l = textLayout(shape)
+      if (l.rich) { // msps: texto formatado
+        if (opts.hideText !== 'text') drawRich(ctx, l, (c) => (theme.colors[c] || col).stroke, p.align || 'start', p.font || 'draw')
+        break
+      }
       ctx.font = `500 ${l.fontSize}px ${l.font}`
       ctx.fillStyle = col.stroke
       ctx.textBaseline = 'alphabetic'
