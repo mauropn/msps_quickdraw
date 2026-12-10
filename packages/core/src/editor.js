@@ -2241,7 +2241,12 @@ export class Editor {
   }
 }
 
-const isTextField = (t) => !!t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)
+// msps: num contenteditable o alvo de selectstart costuma ser o nó de texto (sem tagName/isContentEditable);
+// sem subir para o elemento, segurar uma palavra na caixa de texto não a selecionava.
+const isTextField = (t) => {
+  const el = t?.nodeType === 3 ? t.parentElement : t
+  return !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || !!el.isContentEditable)
+}
 
 // decode + gently downscale an imported image, return a dataURL asset
 async function readImage(blob) {
