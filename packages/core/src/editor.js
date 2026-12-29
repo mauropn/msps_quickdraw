@@ -535,7 +535,7 @@ export class Editor {
   }
   selectAll() {
     if (this.tool !== 'select') this.setTool('select')
-    this.setSelection(this.store.shapes().map((s) => s.id))
+    this.setSelection(this.store.shapes().filter((s) => !s.locked).map((s) => s.id)) // msps: locked = fundo de template
   }
   duplicateSelection(offset = 16) {
     if (!this.selection.size) return
@@ -577,6 +577,7 @@ export class Editor {
     const tol = 8 / this.camera.z
     const list = this.shapesSorted()
     for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].locked) continue // msps: fundo de template não é selecionado, editado nem apagado
       if (hitShape(list[i], px, py, tol, this.store)) return list[i]
     }
     return null
@@ -755,7 +756,7 @@ export class Editor {
           x: Math.min(ss.origin.x, p.x), y: Math.min(ss.origin.y, p.y),
           w: Math.abs(p.x - ss.origin.x), h: Math.abs(p.y - ss.origin.y),
         }
-        const hits = this.shapesSorted().filter((sh) => marqueeHits(sh, ss.rect)).map((sh) => sh.id)
+        const hits = this.shapesSorted().filter((sh) => !sh.locked && marqueeHits(sh, ss.rect)).map((sh) => sh.id)
         this.setSelection(ss.additive ? [...new Set([...ss.base, ...hits])] : hits)
         return
       }
@@ -1005,7 +1006,7 @@ export class Editor {
     const r = ERASER_SIZES[this.eraserSize] / this.camera.z
     this.store.transact(() => {
       for (const shape of this.store.shapes()) {
-        if (!isInkShape(shape)) continue
+        if (shape.locked || !isInkShape(shape)) continue
         const pieces = cutInkPoints(shape, a, b, r)
         if (!pieces) continue
         if (!pieces.length) { this.store.remove([shape.id]); continue }

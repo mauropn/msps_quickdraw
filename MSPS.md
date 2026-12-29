@@ -130,3 +130,6 @@ npx vitest run packages/core
 - **Sem simplificação de traços:** o perfect-freehand suaviza com `streamline` ponto a ponto, então tirar pontos
   muda o desenho do traço. A compactação é feita sem perda no MSPowerSearch (`ptsV`: varint zigzag das
   diferenças, ~50% menor que o `ptsZ`, que continua sendo lido).
+- **Forma travada** (`locked: true` no registro da forma): fundo dos templates de nota do MSPowerSearch (planner,
+  calendário). É desenhada, exportada e entra na miniatura, mas toque, seleção (laço e Ctrl+A) e borracha a ignoram.
+  Hooks em `editor.js` (`hitTest`, `selectAll`, marquee, `_erasePartial`); testes em `test/locked.test.js`.

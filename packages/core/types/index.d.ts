@@ -145,6 +145,8 @@ export interface ShapeRecord {
   y: number
   rot: number
   z: number
+  /** msps: fundo de template — desenhado e exportado, mas a seleção e a borracha ignoram */
+  locked?: boolean
   props: Record<string, any>
 }
 
